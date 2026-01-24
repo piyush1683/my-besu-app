@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tokenized Deposit System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/web3@4.3.0/dist/web3.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 min-h-screen">
+    <div class="container mx-auto p-6 max-w-7xl">
+        <!-- Header -->
+        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-6 border border-white/20">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-white mb-2">🏦 Tokenized Deposit System</h1>
+                    <p class="text-blue-200">Multi-Entity Multi-Currency Factory Pattern</p>
+                </div>
+                <div id="connectionStatus" class="flex items-center gap-2 bg-red-500/20 px-4 py-2 rounded-lg border border-red-400">
+                    <span class="text-white text-sm">Not Connected</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="statusMessage" class="hidden mb-6 p-4 rounded-lg border"></div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 mb-6 flex-wrap">
+            <button onclick="showTab('setup')" id="tab-setup" class="px-6 py-3 rounded-lg font-semibold bg-white text-blue-900">
+                Setup
+            </button>
+            <button onclick="showTab('entities')" id="tab-entities" class="px-6 py-3 rounded-lg font-semibold bg-white/10 text-white">
+                Entities
+            </button>
+            <button onclick="showTab('tokens')" id="tab-tokens" class="px-6 py-3 rounded-lg font-semibold bg-white/10 text-white">
+                Tokens
+            </button>
+            <button onclick="showTab('operations')" id="tab-operations" class="px-6 py-3 rounded-lg font-semibold bg-white/10 text-white">
+                Operations
+            </button>
+        </div>
+
+        <!-- Setup Tab -->
+        <div id="content-setup" class="space-y-6">
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-2xl font-bold text-white mb-6">🔧 Network Setup</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-white mb-2">RPC URL</label>
+                        <input type="text" id="rpcUrl" value="http://localhost:21001" 
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-white mb-2">Private Key</label>
+                        <input type="password" id="privateKey" 
+                            value="0x8f2a55949038a9610f50fb23b5883af3b4ecb3c3bb792cbcefbd1542c692be63"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-white mb-2">Factory Contract Address</label>
+                        <input type="text" id="factoryAddress" placeholder="0x..."
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <p class="text-xs text-gray-400 mt-1">Get this from factory_deployment.json</p>
+                    </div>
+                    
+                    <button onclick="connectToNetwork()" 
+                        class="w-full bg-gradient-to-r from-blue-500 to-purple-500 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-600">
+                        Connect to Network
+                    </button>
+                </div>
+            </div>
+
+            <!-- Test Accounts -->
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-xl font-bold text-white mb-4">👥 Test Accounts</h2>
+                <div class="space-y-2 text-sm">
+                    <div class="bg-white/5 p-3 rounded">
+                        <p class="text-blue-300 font-semibold">Admin (Deployer)</p>
+                        <p class="text-white font-mono text-xs">0xFE3B557E8Fb62b89F4916B721be55cEb828dBd73</p>
+                    </div>
+                    <div class="bg-white/5 p-3 rounded">
+                        <p class="text-green-300 font-semibold">Alice (Customer 1)</p>
+                        <p class="text-white font-mono text-xs">0x627306090abaB3A6e1400e9345bC60c78a8BEf57</p>
+                    </div>
+                    <div class="bg-white/5 p-3 rounded">
+                        <p class="text-yellow-300 font-semibold">Bob (Customer 2)</p>
+                        <p class="text-white font-mono text-xs">0xf17f52151EbEF6C7334FAD080c5704D77216b732</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Entities Tab -->
+        <div id="content-entities" class="hidden space-y-6">
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-white">🏢 Legal Entities</h2>
+                    <button onclick="loadEntities()" 
+                        class="text-blue-300 hover:text-blue-200 text-sm">
+                        🔄 Refresh
+                    </button>
+                </div>
+                <div id="entitiesList" class="space-y-3">
+                    <p class="text-gray-400">Connect to network to load entities</p>
+                </div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-xl font-bold text-white mb-4">➕ Register New Entity</h2>
+                <div class="space-y-3">
+                    <input type="text" id="newEntityName" placeholder="Legal Name"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    <input type="text" id="newEntityJurisdiction" placeholder="Jurisdiction (e.g., United Kingdom)"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    <input type="text" id="newEntityRegNum" placeholder="Registration Number"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    <input type="text" id="newEntityAdmin" placeholder="Admin Address (leave blank for current account)"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    <button onclick="registerEntity()" 
+                        class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg font-semibold">
+                        Register Entity
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tokens Tab -->
+        <div id="content-tokens" class="hidden space-y-6">
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-white">💰 Deployed Tokens</h2>
+                    <button onclick="loadTokens()" 
+                        class="text-blue-300 hover:text-blue-200 text-sm">
+                        🔄 Refresh
+                    </button>
+                </div>
+                <div id="tokensList" class="space-y-3">
+                    <p class="text-gray-400">Connect to network to load tokens</p>
+                </div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-xl font-bold text-white mb-4">🚀 Deploy New Token</h2>
+                <div class="space-y-3">
+                    <select id="deployEntityId" 
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <option value="">Select Entity...</option>
+                    </select>
+                    <select id="deployCurrency" 
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <option value="GBP">GBP - British Pound</option>
+                        <option value="USD">USD - US Dollar</option>
+                        <option value="EUR">EUR - Euro</option>
+                        <option value="JPY">JPY - Japanese Yen</option>
+                        <option value="HKD">HKD - Hong Kong Dollar</option>
+                        <option value="SGD">SGD - Singapore Dollar</option>
+                    </select>
+                    <input type="number" id="deployDecimals" value="2" min="0" max="18"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white"
+                        placeholder="Decimals (usually 2)">
+                    <button onclick="deployToken()" 
+                        class="w-full bg-gradient-to-r from-green-500 to-teal-500 text-white px-4 py-3 rounded-lg font-semibold">
+                        Deploy Token via Factory
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Operations Tab -->
+        <div id="content-operations" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Token Selection -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 lg:col-span-2">
+                    <h2 class="text-xl font-bold text-white mb-4">Select Token</h2>
+                    <select id="selectedToken" onchange="updateSelectedToken()" 
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white mb-4">
+                        <option value="">Choose a token...</option>
+                    </select>
+                    
+                    <div id="tokenInfo" class="hidden bg-blue-500/20 p-4 rounded-lg border border-blue-400">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 id="tokenName" class="text-white font-semibold text-lg"></h3>
+                                <p id="tokenCurrency" class="text-blue-200 text-2xl font-bold"></p>
+                            </div>
+                            <div class="text-right">
+                                <p id="tokenSupply" class="text-sm text-gray-300"></p>
+                                <p id="tokenDecimals" class="text-xs text-gray-400"></p>
+                            </div>
+                        </div>
+                        <p id="tokenAddress" class="text-xs text-gray-400 mt-3"></p>
+                    </div>
+                </div>
+
+                <!-- Mint Tokens -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 class="text-xl font-bold text-white mb-4">🔨 Mint Tokens</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="mintAddress" placeholder="Customer Address"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <input type="number" id="mintAmount" value="1000.00" step="0.01"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <button onclick="mintTokens()" 
+                            class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg font-semibold">
+                            Mint
+                        </button>
+                        <p class="text-xs text-gray-400">Creates new deposit tokens</p>
+                    </div>
+                </div>
+
+                <!-- Transfer Tokens -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 class="text-xl font-bold text-white mb-4">💸 Transfer Tokens</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="transferFrom" placeholder="From Address (optional)"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <input type="text" id="transferTo" placeholder="To Address"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <input type="number" id="transferAmount" value="100.00" step="0.01"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <button onclick="transferTokens()" 
+                            class="w-full bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-lg font-semibold">
+                            Transfer
+                        </button>
+                        <p class="text-xs text-gray-400">Leave 'From' empty to transfer from your account</p>
+                    </div>
+                </div>
+
+                <!-- Burn Tokens -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 class="text-xl font-bold text-white mb-4">🔥 Burn Tokens</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="burnAddress" placeholder="Customer Address"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <input type="number" id="burnAmount" value="100.00" step="0.01"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <button onclick="burnTokens()" 
+                            class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-lg font-semibold">
+                            Burn
+                        </button>
+                        <p class="text-xs text-gray-400">Redeems deposit and destroys tokens</p>
+                    </div>
+                </div>
+
+                <!-- Check Balance -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 class="text-xl font-bold text-white mb-4">📊 Check Balance</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="balanceAddress" placeholder="Address to check"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <button onclick="checkBalance()" 
+                            class="w-full bg-purple-500 hover:bg-purple-600 text-white px-4 py-3 rounded-lg font-semibold">
+                            Check Balance
+                        </button>
+                        <div id="balanceResult" class="hidden p-4 bg-white/5 rounded-lg border border-white/10">
+                            <p class="text-white text-lg font-semibold"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let web3;
+        let account;
+        let factory;
+        let entities = [];
+        let tokens = [];
+
+        const FACTORY_ABI = [{"inputs":[{"internalType":"address","name":"_admin","type":"address"}],"stateMutability":"nonpayable","type":"constructor"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"account","type":"address"},{"indexed":false,"internalType":"bool","name":"authorized","type":"bool"}],"name":"AuthorizationChanged","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"entityId","type":"uint256"},{"indexed":false,"internalType":"bool","name":"isActive","type":"bool"}],"name":"EntityStatusChanged","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"entityId","type":"uint256"},{"indexed":false,"internalType":"string","name":"legalName","type":"string"},{"indexed":false,"internalType":"string","name":"jurisdiction","type":"string"},{"indexed":false,"internalType":"address","name":"entityAdmin","type":"address"}],"name":"LegalEntityRegistered","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"entityId","type":"uint256"},{"indexed":false,"internalType":"string","name":"currency","type":"string"},{"indexed":false,"internalType":"address","name":"tokenAddress","type":"address"},{"indexed":false,"internalType":"uint8","name":"decimals","type":"uint8"}],"name":"TokenDeployed","type":"event"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"authorized","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"allTokens","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"entityIds","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"legalEntities","outputs":[{"internalType":"string","name":"legalName","type":"string"},{"internalType":"string","name":"jurisdiction","type":"string"},{"internalType":"string","name":"registrationNumber","type":"string"},{"internalType":"address","name":"entityAdmin","type":"address"},{"internalType":"bool","name":"isActive","type":"bool"},{"internalType":"uint256","name":"createdAt","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"string","name":"legalName","type":"string"},{"internalType":"string","name":"jurisdiction","type":"string"},{"internalType":"string","name":"registrationNumber","type":"string"},{"internalType":"address","name":"entityAdmin","type":"address"}],"name":"registerLegalEntity","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint256","name":"entityId","type":"uint256"},{"internalType":"string","name":"currency","type":"string"},{"internalType":"uint8","name":"decimals","type":"uint8"}],"name":"deployToken","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"getEntityCount","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"getTokenCount","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"offset","type":"uint256"},{"internalType":"uint256","name":"limit","type":"uint256"}],"name":"getEntities","outputs":[{"internalType":"uint256[]","name":"ids","type":"uint256[]"},{"internalType":"string[]","name":"names","type":"string[]"},{"internalType":"string[]","name":"jurisdictions","type":"string[]"},{"internalType":"bool[]","name":"activeStatuses","type":"bool[]"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"entityId","type":"uint256"},{"internalType":"string","name":"currency","type":"string"}],"name":"getTokenAddress","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"tokenAddress","type":"address"}],"name":"getTokenInfo","outputs":[{"internalType":"uint256","name":"entityId","type":"uint256"},{"internalType":"string","name":"currency","type":"string"},{"internalType":"uint8","name":"decimals","type":"uint8"},{"internalType":"uint256","name":"totalSupply","type":"uint256"},{"internalType":"string","name":"entityName","type":"string"}],"stateMutability":"view","type":"function"}];
+
+        const TOKEN_ABI = [{"inputs":[{"internalType":"string","name":"name","type":"string"},{"internalType":"string","name":"symbol","type":"string"},{"internalType":"address","name":"initialOwner","type":"address"}],"stateMutability":"nonpayable","type":"constructor"},{"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"mint","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"transfer","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"transferFrom","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"approve","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"burnFrom","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"account","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"decimals","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"}];
+
+        function showTab(tab) {
+            ['setup', 'entities', 'tokens', 'operations'].forEach(t => {
+                const content = document.getElementById(`content-${t}`);
+                const tabBtn = document.getElementById(`tab-${t}`);
+                if (content) content.classList.add('hidden');
+                if (tabBtn) tabBtn.className = 'px-6 py-3 rounded-lg font-semibold bg-white/10 text-white';
+            });
+            const activeContent = document.getElementById(`content-${tab}`);
+            const activeTab = document.getElementById(`tab-${tab}`);
+            if (activeContent) activeContent.classList.remove('hidden');
+            if (activeTab) activeTab.className = 'px-6 py-3 rounded-lg font-semibold bg-white text-blue-900';
+        }
+
+        function showStatus(message, type = 'info') {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.className = `mb-6 p-4 rounded-lg border ${
+                type === 'success' ? 'bg-green-500/20 border-green-400 text-green-100' :
+                type === 'error' ? 'bg-red-500/20 border-red-400 text-red-100' :
+                'bg-blue-500/20 border-blue-400 text-blue-100'
+            }`;
+            statusEl.classList.remove('hidden');
+            setTimeout(() => statusEl.classList.add('hidden'), 5000);
+        }
+
+        async function connectToNetwork() {
+            try {
+                const rpcUrl = document.getElementById('rpcUrl').value;
+                const privateKey = document.getElementById('privateKey').value;
+                const factoryAddress = document.getElementById('factoryAddress').value;
+
+                if (!factoryAddress) {
+                    showStatus('Please enter factory contract address', 'error');
+                    return;
+                }
+
+                web3 = new Web3(rpcUrl);
+                account = web3.eth.accounts.privateKeyToAccount(privateKey);
+                web3.eth.accounts.wallet.add(account);
+
+                factory = new web3.eth.Contract(FACTORY_ABI, factoryAddress);
+
+                const blockNumber = await web3.eth.getBlockNumber();
+                
+                document.getElementById('connectionStatus').innerHTML = `
+                    <span class="text-green-400 mr-2">●</span>
+                    <span class="text-white text-sm">${account.address.slice(0, 6)}...${account.address.slice(-4)}</span>
+                `;
+                document.getElementById('connectionStatus').className = 'flex items-center gap-2 bg-green-500/20 px-4 py-2 rounded-lg border border-green-400';
+
+                showStatus(`Connected! Block: ${blockNumber}`, 'success');
+                
+                await loadEntities();
+                await loadTokens();
+            } catch (error) {
+                showStatus('Connection failed: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        async function loadEntities() {
+            if (!factory) return;
+
+            try {
+                const entitiesData = await factory.methods.getEntities(0, 100).call();
+                
+                entities = [];
+                const entitiesList = document.getElementById('entitiesList');
+                const entitySelect = document.getElementById('deployEntityId');
+                
+                entitiesList.innerHTML = '';
+                entitySelect.innerHTML = '<option value="">Select Entity...</option>';
+
+                for (let i = 0; i < entitiesData.ids.length; i++) {
+                    const entity = {
+                        id: entitiesData.ids[i],
+                        name: entitiesData.names[i],
+                        jurisdiction: entitiesData.jurisdictions[i],
+                        active: entitiesData.activeStatuses[i]
+                    };
+                    entities.push(entity);
+
+                    entitiesList.innerHTML += `
+                        <div class="bg-white/5 p-4 rounded-lg border border-white/10">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-white font-semibold">${entity.name}</h3>
+                                <span class="px-2 py-1 text-xs rounded ${entity.active ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}">
+                                    ${entity.active ? 'Active' : 'Inactive'}
+                                </span>
+                            </div>
+                            <p class="text-sm text-gray-400">ID: ${entity.id}</p>
+                            <p class="text-sm text-blue-300">${entity.jurisdiction}</p>
+                        </div>
+                    `;
+
+                    if (entity.active) {
+                        entitySelect.innerHTML += `<option value="${entity.id}">${entity.name}</option>`;
+                    }
+                }
+
+                if (entities.length === 0) {
+                    entitiesList.innerHTML = '<p class="text-gray-400">No entities registered yet</p>';
+                }
+            } catch (error) {
+                showStatus('Failed to load entities: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        async function registerEntity() {
+            if (!factory) {
+                showStatus('Please connect to network first', 'error');
+                return;
+            }
+
+            try {
+                const name = document.getElementById('newEntityName').value;
+                const jurisdiction = document.getElementById('newEntityJurisdiction').value;
+                const regNum = document.getElementById('newEntityRegNum').value;
+                const admin = document.getElementById('newEntityAdmin').value || account.address;
+
+                if (!name || !jurisdiction) {
+                    showStatus('Please fill in required fields', 'error');
+                    return;
+                }
+
+                showStatus('Registering entity...', 'info');
+
+                const tx = factory.methods.registerLegalEntity(name, jurisdiction, regNum, admin);
+                const gas = await tx.estimateGas({ from: account.address });
+                await tx.send({ from: account.address, gas, gasPrice: '0' });
+
+                showStatus('Entity registered successfully!', 'success');
+                
+                document.getElementById('newEntityName').value = '';
+                document.getElementById('newEntityJurisdiction').value = '';
+                document.getElementById('newEntityRegNum').value = '';
+                document.getElementById('newEntityAdmin').value = '';
+                
+                await loadEntities();
+            } catch (error) {
+                showStatus('Registration failed: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        async function loadTokens() {
+            if (!factory) return;
+
+            try {
+                const count = await factory.methods.getTokenCount().call();
+                
+                tokens = [];
+                const tokensList = document.getElementById('tokensList');
+                const tokenSelect = document.getElementById('selectedToken');
+                
+                tokensList.innerHTML = '';
+                tokenSelect.innerHTML = '<option value="">Choose a token...</option>';
+
+                for (let i = 0; i < count; i++) {
+                    const tokenAddress = await factory.methods.allTokens(i).call();
+                    const tokenInfo = await factory.methods.getTokenInfo(tokenAddress).call();
+                    
+                    const token = {
+                        address: tokenAddress,
+                        entityId: tokenInfo.entityId,
+                        entityName: tokenInfo.entityName,
+                        currency: tokenInfo.currency,
+                        decimals: tokenInfo.decimals,
+                        totalSupply: tokenInfo.totalSupply
+                    };
+                    tokens.push(token);
+
+                    const formattedSupply = (Number(token.totalSupply) / Math.pow(10, Number(token.decimals))).toFixed(Number(token.decimals));
+
+                    tokensList.innerHTML += `
+                        <div class="bg-white/5 p-4 rounded-lg border border-white/10">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-white font-semibold">${token.entityName}</h3>
+                                <span class="text-lg font-bold text-blue-300">${token.currency}</span>
+                            </div>
+                            <p class="text-xs text-gray-400 mb-2 font-mono">${token.address}</p>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-green-300">Supply: ${formattedSupply}</span>
+                                <span class="text-gray-400">Decimals: ${token.decimals}</span>
+                            </div>
+                        </div>
+                    `;
+
+                    tokenSelect.innerHTML += `<option value="${i}">${token.entityName} - ${token.currency}</option>`;
+                }
+
+                if (tokens.length === 0) {
+                    tokensList.innerHTML = '<p class="text-gray-400">No tokens deployed yet</p>';
+                }
+            } catch (error) {
+                showStatus('Failed to load tokens: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        async function deployToken() {
+            if (!factory) {
+                showStatus('Please connect to network first', 'error');
+                return;
+            }
+
+            try {
+                const entityId = document.getElementById('deployEntityId').value;
+                const currency = document.getElementById('deployCurrency').value;
+                const decimals = document.getElementById('deployDecimals').value;
+
+                if (!entityId) {
+                    showStatus('Please select an entity', 'error');
+                    return;
+                }
+
+                showStatus('Deploying token via factory...', 'info');
+
+                const tx = factory.methods.deployToken(entityId, currency, decimals);
+                const gas = await tx.estimateGas({ from: account.address });
+                await tx.send({ from: account.address, gas, gasPrice: '0' });
+
+                showStatus('Token deployed successfully!', 'success');
+                await loadTokens();
+            } catch (error) {
+                showStatus('Deployment failed: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        async function updateSelectedToken() {
+            const index = document.getElementById('selectedToken').value;
+            if (!index) {
+                document.getElementById('tokenInfo').classList.add('hidden');
+                return;
+            }
+
+            const token = tokens[index];
+            const formattedSupply = (Number(token.totalSupply) / Math.pow(10, Number(token.decimals))).toFixed(Number(token.decimals));
+
+            document.getElementById('tokenName').textContent = token.entityName;
+            document.getElementById('tokenCurrency').textContent = token.currency;
+            document.getElementById('tokenSupply').textContent = `Supply: ${formattedSupply}`;
+            document.getElementById('tokenDecimals').textContent = `Decimals: ${token.decimals}`;
+            document.getElementById('tokenAddress').textContent = token.address;
+            document.getElementById('tokenInfo').classList.remove('hidden');
+        }
+
+        async function mintTokens() {
+            const index = document.getElementById('selectedToken').value;
+            if (!index) {
+                showStatus('Please select a token', 'error');
+                return;
+            }
+
+            const token = tokens[index];
+            const toAddress = document.getElementById('mintAddress').value;
+            const amount = document.getElementById('mintAmount').value;
+
+            if (!toAddress) {
+                showStatus('Please enter customer address', 'error');
+                return;
+            }
+
+            try {
+                const contract = new web3.eth.Contract(TOKEN_ABI, token.address);
+                const amountWei = BigInt(Math.floor(parseFloat(amount) * Math.pow(10, Number(token.decimals))));
+
+                showStatus('Minting tokens...', 'info');
+
+                const tx = contract.methods.mint(toAddress, amountWei.toString());
+                const gas = await tx.estimateGas({ from: account.address });
+                await tx.send({ from: account.address, gas, gasPrice: '0' });
+
+                showStatus(`Minted ${amount} ${token.currency}!`, 'success');
+                await loadTokens();
+            } catch (error) {
+                showStatus('Mint failed: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        async function transferTokens() {
+            const index = document.getElementById('selectedToken').value;
+            if (!index) {
+                showStatus('Please select a token', 'error');
+                return;
+            }
+
+            const token = tokens[index];
+            const fromAddress = document.getElementById('transferFrom').value;
+            const toAddress = document.getElementById('transferTo').value;
+            const amount = document.getElementById('transferAmount').value;
+
+            if (!toAddress) {
+                showStatus('Please enter recipient address', 'error');
+                return;
+            }
+
+            try {
+                const contract = new web3.eth.Contract(TOKEN_ABI, token.address);
+                const amountWei = BigInt(Math.floor(parseFloat(amount) * Math.pow(10, Number(token.decimals))));
+
+                showStatus('Transferring tokens...', 'info');
+
+                if (fromAddress && fromAddress.toLowerCase() !== account.address.toLowerCase()) {
+                    const approveTx = contract.methods.approve(account.address, amountWei.toString());
+                    await approveTx.send({ from: account.address, gas: 100000, gasPrice: '0' });
+                    
+                    const tx = contract.methods.transferFrom(fromAddress, toAddress, amountWei.toString());
+                    const gas = await tx.estimateGas({ from: account.address });
+                    await tx.send({ from: account.address, gas, gasPrice: '0' });
+                } else {
+                    const tx = contract.methods.transfer(toAddress, amountWei.toString());
+                    const gas = await tx.estimateGas({ from: account.address });
+                    await tx.send({ from: account.address, gas, gasPrice: '0' });
+                }
+
+                showStatus(`Transferred ${amount} ${token.currency}!`, 'success');
+                await loadTokens();
+            } catch (error) {
+                showStatus('Transfer failed: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        async function burnTokens() {
+            const index = document.getElementById('selectedToken').value;
+            if (!index) {
+                showStatus('Please select a token', 'error');
+                return;
+            }
+
+            const token = tokens[index];
+            const fromAddress = document.getElementById('burnAddress').value;
+            const amount = document.getElementById('burnAmount').value;
+
+            if (!fromAddress) {
+                showStatus('Please enter customer address', 'error');
+                return;
+            }
+
+            try {
+                const contract = new web3.eth.Contract(TOKEN_ABI, token.address);
+                const balance = await contract.methods.balanceOf(address).call();
+                
+                const formattedBalance = (Number(balance) / Math.pow(10, Number(token.decimals))).toFixed(Number(token.decimals));
+
+                const resultEl = document.getElementById('balanceResult');
+                resultEl.querySelector('p').textContent = `Balance: ${formattedBalance} ${token.currency}`;
+                resultEl.classList.remove('hidden');
+                
+                showStatus('Balance retrieved successfully', 'success');
+            } catch (error) {
+                showStatus('Balance check failed: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

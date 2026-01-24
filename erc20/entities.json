@@ -1,0 +1,26 @@
+[
+  {
+    "entityId": "1",
+    "legalName": "Barclays Bank PLC",
+    "jurisdiction": "United Kingdom",
+    "registrationNumber": "GB-1026167",
+    "entityAdmin": "0xFE3B557E8Fb62b89F4916B721be55cEb828dBd73",
+    "isActive": true
+  },
+  {
+    "entityId": "2",
+    "legalName": "Barclays Capital Inc",
+    "jurisdiction": "United Kingdom",
+    "registrationNumber": "GB-617987",
+    "entityAdmin": "0xFE3B557E8Fb62b89F4916B721be55cEb828dBd73",
+    "isActive": true
+  },
+  {
+    "entityId": "3",
+    "legalName": "Barclays bank US",
+    "jurisdiction": "United States",
+    "registrationNumber": "US-1039502",
+    "entityAdmin": "0xFE3B557E8Fb62b89F4916B721be55cEb828dBd73",
+    "isActive": true
+  }
+]

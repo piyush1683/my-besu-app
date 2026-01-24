@@ -1,0 +1,22 @@
+{
+  "name": "tokenized-deposit-system",
+  "version": "1.0.0",
+  "description": "Tokenized deposit system with factory pattern for multi-entity, multi-currency deposits",
+  "scripts": {
+    "compile": "node compile.js",
+    "deploy": "npm run deploy:factory && npm run register:entities && npm run deploy:tokens",
+    "deploy:factory": "node deploy_factory.js",
+    "register:entities": "node register_entities.js",
+    "deploy:tokens": "node deploy_tokens.js",
+    "interact": "node interact_system.js",
+    "clean": "rm -rf build/ factory_deployment.json entities.json tokens.json",
+    "ui": "npx http-server -p 8000 -o tokenized-deposit-ui.html"
+  },
+  "dependencies": {
+    "web3": "^4.3.0",
+    "@openzeppelin/contracts": "^4.9.3"
+  },
+  "devDependencies": {
+    "solc": "0.8.19"
+  }
+}

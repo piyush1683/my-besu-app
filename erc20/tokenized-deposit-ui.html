@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tokenized Deposit System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 min-h-screen">
+    <div class="container mx-auto p-6 max-w-7xl">
+        <!-- Header -->
+        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-6 border border-white/20">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-white mb-2">🏦 Tokenized Deposit System</h1>
+                    <p class="text-blue-200">Multi-Entity Multi-Currency Factory Pattern</p>
+                </div>
+                <div id="connectionStatus" class="flex items-center gap-2 bg-red-500/20 px-4 py-2 rounded-lg border border-red-400">
+                    <span class="text-white text-sm">Not Connected</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="statusMessage" class="hidden mb-6 p-4 rounded-lg border"></div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 mb-6 flex-wrap">
+            <button id="tab-setup" class="px-6 py-3 rounded-lg font-semibold bg-white text-blue-900">Setup</button>
+            <button id="tab-entities" class="px-6 py-3 rounded-lg font-semibold bg-white/10 text-white">Entities</button>
+            <button id="tab-tokens" class="px-6 py-3 rounded-lg font-semibold bg-white/10 text-white">Tokens</button>
+            <button id="tab-operations" class="px-6 py-3 rounded-lg font-semibold bg-white/10 text-white">Operations</button>
+        </div>
+
+        <!-- Setup Tab -->
+        <div id="content-setup" class="space-y-6">
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-2xl font-bold text-white mb-6">🔧 Network Setup</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-white mb-2">RPC URL</label>
+                        <input type="text" id="rpcUrl" value="http://localhost:21001" 
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    </div>
+                    <div>
+                        <label class="block text-white mb-2">Private Key</label>
+                        <input type="password" id="privateKey" 
+                            value="0x8f2a55949038a9610f50fb23b5883af3b4ecb3c3bb792cbcefbd1542c692be63"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    </div>
+                    <div>
+                        <label class="block text-white mb-2">Factory Contract Address</label>
+                        <input type="text" id="factoryAddress" placeholder="0x..."
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <p class="text-xs text-gray-400 mt-1">Get this from factory_deployment.json</p>
+                    </div>
+                    <button id="btnConnect"
+                        class="w-full bg-gradient-to-r from-blue-500 to-purple-500 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-600">
+                        Connect to Network
+                    </button>
+                </div>
+            </div>
+
+            <!-- Test Accounts -->
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-xl font-bold text-white mb-4">👥 Test Accounts</h2>
+                <div class="space-y-2 text-sm">
+                    <div class="bg-white/5 p-3 rounded">
+                        <p class="text-blue-300 font-semibold">Admin (Deployer)</p>
+                        <p class="text-white font-mono text-xs">0xFE3B557E8Fb62b89F4916B721be55cEb828dBd73</p>
+                    </div>
+                    <div class="bg-white/5 p-3 rounded">
+                        <p class="text-green-300 font-semibold">Alice (Customer 1)</p>
+                        <p class="text-white font-mono text-xs">0x627306090abaB3A6e1400e9345bC60c78a8BEf57</p>
+                    </div>
+                    <div class="bg-white/5 p-3 rounded">
+                        <p class="text-yellow-300 font-semibold">Bob (Customer 2)</p>
+                        <p class="text-white font-mono text-xs">0xf17f52151EbEF6C7334FAD080c5704D77216b732</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Entities Tab -->
+        <div id="content-entities" class="hidden space-y-6">
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-white">🏢 Legal Entities</h2>
+                    <button id="btnRefreshEntities" class="text-blue-300 hover:text-blue-200 text-sm">🔄 Refresh</button>
+                </div>
+                <div id="entitiesList" class="space-y-3">
+                    <p class="text-gray-400">Connect to network to load entities</p>
+                </div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-xl font-bold text-white mb-4">➕ Register New Entity</h2>
+                <div class="space-y-3">
+                    <input type="text" id="newEntityName" placeholder="Legal Name"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    <input type="text" id="newEntityJurisdiction" placeholder="Jurisdiction (e.g., United Kingdom)"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    <input type="text" id="newEntityRegNum" placeholder="Registration Number"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    <input type="text" id="newEntityAdmin" placeholder="Admin Address (leave blank for current account)"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                    <button id="btnRegisterEntity"
+                        class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg font-semibold">
+                        Register Entity
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tokens Tab -->
+        <div id="content-tokens" class="hidden space-y-6">
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-white">💰 Deployed Tokens</h2>
+                    <button id="btnRefreshTokens" class="text-blue-300 hover:text-blue-200 text-sm">🔄 Refresh</button>
+                </div>
+                <div id="tokensList" class="space-y-3">
+                    <p class="text-gray-400">Connect to network to load tokens</p>
+                </div>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h2 class="text-xl font-bold text-white mb-4">🚀 Deploy New Token</h2>
+                <div class="space-y-3">
+                    <select id="deployEntityId" 
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <option value="">Select Entity...</option>
+                    </select>
+                    <select id="deployCurrency" 
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <option value="GBP">GBP - British Pound</option>
+                        <option value="USD">USD - US Dollar</option>
+                        <option value="EUR">EUR - Euro</option>
+                        <option value="JPY">JPY - Japanese Yen</option>
+                        <option value="HKD">HKD - Hong Kong Dollar</option>
+                        <option value="SGD">SGD - Singapore Dollar</option>
+                    </select>
+                    <input type="number" id="deployDecimals" value="2" min="0" max="18"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white"
+                        placeholder="Decimals (usually 2)">
+                    <button id="btnDeployToken"
+                        class="w-full bg-gradient-to-r from-green-500 to-teal-500 text-white px-4 py-3 rounded-lg font-semibold">
+                        Deploy Token via Factory
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Operations Tab -->
+        <div id="content-operations" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Token Selection -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 lg:col-span-2">
+                    <h2 class="text-xl font-bold text-white mb-4">Select Token</h2>
+                    <select id="selectedToken"
+                        class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white mb-4">
+                        <option value="">Choose a token...</option>
+                    </select>
+                    
+                    <div id="tokenInfo" class="hidden bg-blue-500/20 p-4 rounded-lg border border-blue-400">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 id="tokenName" class="text-white font-semibold text-lg"></h3>
+                                <p id="tokenCurrency" class="text-blue-200 text-2xl font-bold"></p>
+                            </div>
+                            <div class="text-right">
+                                <p id="tokenSupply" class="text-sm text-gray-300"></p>
+                                <p id="tokenDecimals" class="text-xs text-gray-400"></p>
+                            </div>
+                        </div>
+                        <p id="tokenAddress" class="text-xs text-gray-400 mt-3"></p>
+                    </div>
+                </div>
+
+                <!-- Mint Tokens -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 class="text-xl font-bold text-white mb-4">🔨 Mint Tokens</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="mintAddress" placeholder="Customer Address"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <input type="number" id="mintAmount" value="1000.00" step="0.01"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <button id="btnMint"
+                            class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg font-semibold">
+                            Mint
+                        </button>
+                        <p class="text-xs text-gray-400">Creates new deposit tokens</p>
+                    </div>
+                </div>
+
+                <!-- Transfer Tokens -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 class="text-xl font-bold text-white mb-4">💸 Transfer Tokens</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="transferFrom" placeholder="From Address (optional)"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <input type="text" id="transferTo" placeholder="To Address"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <input type="number" id="transferAmount" value="100.00" step="0.01"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <button id="btnTransfer"
+                            class="w-full bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-lg font-semibold">
+                            Transfer
+                        </button>
+                        <p class="text-xs text-gray-400">Leave 'From' empty to transfer from your account</p>
+                    </div>
+                </div>
+
+                <!-- Burn Tokens -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 class="text-xl font-bold text-white mb-4">🔥 Burn Tokens</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="burnAddress" placeholder="Customer Address"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <input type="number" id="burnAmount" value="100.00" step="0.01"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white">
+                        <button id="btnBurn"
+                            class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-lg font-semibold">
+                            Burn
+                        </button>
+                        <p class="text-xs text-gray-400">Redeems deposit and destroys tokens</p>
+                    </div>
+                </div>
+
+                <!-- Check Balance -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 class="text-xl font-bold text-white mb-4">📊 Check Balance</h2>
+                    <div class="space-y-3">
+                        <input type="text" id="balanceAddress" placeholder="Address to check"
+                            class="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white text-sm">
+                        <button id="btnCheckBalance"
+                            class="w-full bg-purple-500 hover:bg-purple-600 text-white px-4 py-3 rounded-lg font-semibold">
+                            Check Balance
+                        </button>
+                        <div id="balanceResult" class="hidden p-4 bg-white/5 rounded-lg border border-white/10">
+                            <p class="text-white text-lg font-semibold"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load JavaScript at the end -->
+    <script src="app.js"></script>
+</body>
+</html>

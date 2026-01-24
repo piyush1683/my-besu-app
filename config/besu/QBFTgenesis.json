@@ -17,7 +17,7 @@
       "zeroBaseFee": true,
       "qbft": {
         "epochlength": 30000,
-        "blockperiodseconds": 5,
+        "blockperiodseconds": 60,
         "requesttimeoutseconds": 10
       }
     },

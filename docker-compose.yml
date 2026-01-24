@@ -57,6 +57,7 @@ services:
       - ./config/besu/:/config
       - ./config/nodes/validator1:/opt/besu/keys
       - ./logs/besu:/tmp/besu
+      - ./data/validator1:/opt/besu/data
     networks:
       iob-besu-network:
         ipv4_address: 172.16.239.11
@@ -77,6 +78,7 @@ services:
       - ./config/besu/:/config
       - ./config/nodes/validator2:/opt/besu/keys
       - ./logs/besu:/tmp/besu
+      - ./data/validator2:/opt/besu/data
     depends_on:
       - validator1
     networks:
@@ -99,6 +101,7 @@ services:
       - ./config/besu/:/config
       - ./config/nodes/validator3:/opt/besu/keys
       - ./logs/besu:/tmp/besu
+      - ./data/validator3:/opt/besu/data
     depends_on:
       - validator1
     networks:
@@ -121,6 +124,7 @@ services:
       - ./config/besu/:/config
       - ./config/nodes/validator4:/opt/besu/keys
       - ./logs/besu:/tmp/besu
+      - ./data/validator4:/opt/besu/data
     depends_on:
       - validator1
     networks:
@@ -150,16 +154,17 @@ services:
 #      network2:
 #        ipv4_address: 172.16.239.20
 
-  rpcnode:
+  execution1:
     << : *besu-def
-    container_name: rpcnode
+    container_name: execution1
     environment:
-      - OTEL_RESOURCE_ATTRIBUTES=service.name=rpcnode,service.version=${BESU_VERSION:-latest}
-      - SERVICE_NAME=rpcnode
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=execution1,service.version=${BESU_VERSION:-latest}
+      - SERVICE_NAME=execution1
     volumes:
       - ./config/besu/:/config
-      - ./config/nodes/rpcnode:/opt/besu/keys
+      - ./config/nodes/execution1:/opt/besu/keys
       - ./logs/besu:/tmp/besu
+      - ./data/execution1:/opt/besu/data
     depends_on:
       - validator1
     ports:
@@ -177,7 +182,7 @@ services:
       - ./quorum-explorer/config.json:/app/config.json
       - ./quorum-explorer/env:/app/.env.production
     depends_on:
-      - rpcnode
+      - execution1
     ports:
       - 25000:25000/tcp
     networks:

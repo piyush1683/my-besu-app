@@ -2,9 +2,15 @@
   "algorithm": "qbft",
   "nodes": [
     {
-      "name": "rpcnode",
+      "name": "execution1",
       "client": "besu",
-      "rpcUrl": "http://rpcnode:8545",
+      "rpcUrl": "http://execution1:8545",
+      "privateTxUrl": ""
+    },
+    {
+      "name": "execution2",
+      "client": "besu",
+      "rpcUrl": "http://execution2:8545",
       "privateTxUrl": ""
     },
     {
